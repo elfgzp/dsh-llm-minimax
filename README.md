@@ -28,7 +28,7 @@ dsh plugin --profile <profile> add "github:elfgzp/dsh-llm-minimax#main"
 
 1. 打开 **设置 → MiniMax**。
 2. 在「添加 Key」里粘贴 Key（可先填一个**备注名**，例如「公司号」），点 **校验并保存**。区域默认自动识别（先试国内，再试国际）。
-3. 回到对话，在输入框的模型选择器里选 **MiniMax 国内 → MiniMax-M3.1-Flash**（或 MiniMax-M3）。
+3. 回到对话，在输入框的模型选择器里选 **MiniMax 国内 → MiniMax-M4**（或 MiniMax-M3.1-Flash、MiniMax-M3）。
 
 不用改配置文件，也不用重启。
 
@@ -96,10 +96,10 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经有 `minimax-cn` 和 `minimax` 
 
 ## 额度
 
-| Key 类型 | 显示内容 |
+| 接口结果 | 显示内容 |
 |---|---|
 | M Plan / Token Plan 订阅 Key（`sk-cp-`，或有订阅的账号 Key） | 各用量桶的区间窗口（文本 5 小时、视频 24 小时，按接口返回的起止时间计算）和每周窗口：剩余百分比与重置倒计时 |
-| 按量付费 Key（`sk-api-`） | 说明 MiniMax 不提供余额查询接口，附控制台链接；不显示任何数字 |
+| 未查询到生效的套餐 | 显示状态并提供控制台链接；不编造余额数字 |
 
 额度来自 `GET /v1/token_plan/remains`，每分钟刷新一次。这个接口出错时也返回 HTTP 200，插件按 `base_resp.status_code` 判断结果：`2062` 表示没有生效中的订阅，`1004` / `2049` 表示 Key 被拒或区域不对。
 
@@ -109,6 +109,7 @@ DSH 自带的 `@deepseek-ai/dsh-llm-pi-ai` 已经有 `minimax-cn` 和 `minimax` 
 
 | 模型 | 上下文 | 默认最大输出 | 思考 |
 |---|---|---|---|
+| MiniMax-M4 | 1,000,000 | 131,072（上限 262,144） | 始终思考；深度可选 low … max |
 | MiniMax-M3.1-Flash | 1,000,000 | 131,072（上限 524,288） | 始终思考；深度可选 low … max |
 | MiniMax-M3 | 1,000,000 | 131,072（上限 524,288） | 自适应；可选关闭或 low … max |
 
