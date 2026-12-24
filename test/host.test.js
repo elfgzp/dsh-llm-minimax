@@ -9,6 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { apply, CHANNEL } from "../lib/index.js";
+import { MODELS } from "../lib/catalog.js";
 
 const LIVE_KEY = process.env.MINIMAX_TEST_KEY;
 
@@ -80,7 +81,12 @@ test("已有路由启动时自动对齐目录，并保留用户自己的字段�
   // apply 里的对齐是异步的，等它落盘。
   await new Promise((r) => setTimeout(r, 20));
   const route = h.state.providers["minimax-cn"];
-  assert.deepEqual(route.models.map((m) => m.id), ["MiniMax-M3.1-Flash", "MiniMax-M3", "custom-1"]);
+  // 目录内容随插件的 MODELS 变化，这里断言「插件管理的模型 + 用户自己的模型」，
+  // 不要再写死模型 id 列表（加模型时不必改测试）。
+  assert.deepEqual(
+    route.models.map((m) => m.id),
+    [...MODELS.map((m) => m.id), "custom-1"],
+  );
   assert.equal(route.apiKeyEnv, "MY_MINIMAX_KEY", "用户自定义的凭据引用不能被覆盖");
   assert.deepEqual(route.retryPolicy, { mode: "normal", maxRetries: 2 }, "其它字段不能被动");
   assert.equal(h.state.mutations.length, 1, "写入后的 volatile-update 不应再触发第二次写入");
