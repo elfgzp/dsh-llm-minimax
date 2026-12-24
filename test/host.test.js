@@ -93,14 +93,44 @@ test("已有路由启动时自动对齐目录，并保留用户自己的字段�
   assert.equal(h.state.providers.minimax, undefined, "没配置过的国际路由不能凭空创建");
 });
 
-test("按量付费 Key 的额度状态不发请求、如实说明", { skip: false }, async () => {
-  const h = harness({ providers: { "minimax-cn": {} } });
-  h.store.set("MINIMAX_CN_API_KEY", "sk-api-0000000000000000");
-  const quota = await h.call("quota", { region: "cn" });
-  assert.equal(quota.value.state, "payg");
-  assert.equal(quota.value.keyKind, "payg");
-  assert.match(quota.value.consoleUrl, /minimaxi\.com/);
-  assert.equal(JSON.stringify(quota).includes("sk-api-0000000000000000"), false, "Key 不能出现在给浏览器的结果里");
+test("Key 前缀不决定额度：以 /v1/token_plan/remains 的实际响应为准", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, authorization: options?.headers?.authorization });
+    return new Response(
+      JSON.stringify({
+        model_remains: [
+          {
+            model_name: "general",
+            current_interval_status: 1,
+            current_interval_total_count: 0,
+            current_weekly_total_count: 0,
+            current_interval_remaining_percent: 96,
+            current_weekly_status: 1,
+            current_weekly_remaining_percent: 84,
+            start_time: 1798104952663,
+            end_time: 1798122952663,
+            weekly_start_time: 1798066651591,
+            weekly_end_time: 1798671451591,
+          },
+        ],
+        base_resp: { status_code: 0, status_msg: "success" },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  };
+  try {
+    const h = harness({ providers: { "minimax-cn": {} } });
+    h.store.set("MINIMAX_CN_API_KEY", "sk-api-0000000000000000");
+    const quota = await h.call("quota", { region: "cn", force: true });
+    assert.equal(quota.value.state, "plan", "即使 sk-api- 前缀，额度接口有套餐窗口也应显示 plan");
+    assert.equal(quota.value.keyKind, "payg");
+    assert.equal(calls.length, 1, "不再按前缀短路，必须查询额度接口");
+    assert.equal(JSON.stringify(quota).includes("sk-api-0000000000000000"), false, "Key 不能出现在给浏览器的结果里");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("联网：无效 Key 两个区域都校验失败，什么都不写", { skip: LIVE_KEY === undefined }, async () => {
