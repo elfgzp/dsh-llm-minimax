@@ -138,9 +138,12 @@ test("projectBucket：「不在套餐内」的桶必须丢弃，不能显示成�
   assert.equal(projectBucket("nope"), null);
 });
 
-test("模型目录：M3.1-Flash 在列，退役的 M2.x 不在列", () => {
+test("模型目录：M3.1-Flash 与三方模型 DeepSeek-Flash 在列，退役的 M2.x 不在列", () => {
   const ids = MODELS.map((m) => m.id);
-  assert.deepEqual(ids, ["MiniMax-M3.1-Flash", "MiniMax-M3"]);
+  assert.ok(ids.includes("MiniMax-M3.1-Flash"));
+  assert.ok(ids.includes("MiniMax-M3"));
+  // 三方模型：DeepSeek V4.1 Flash（官方文档「三方模型」章节）。
+  assert.ok(ids.includes("DeepSeek-Flash"), "DeepSeek-Flash 必须出现在目录里");
   for (const retired of RETIRED_MODELS) assert.ok(!ids.includes(retired.id));
   for (const model of MODELS) {
     assert.ok(model.contextWindow > 0 && model.maxTokens > 0 && model.maxTokens <= model.contextWindow);
@@ -180,10 +183,10 @@ test("mergeModels：替换内置 / 退役条目，保留用户自己加的模型
   const merged = mergeModels(current);
   assert.deepEqual(
     merged.map((m) => m.id),
-    ["MiniMax-M3.1-Flash", "MiniMax-M3", "my-finetune"],
+    [...MODELS.map((m) => m.id), "my-finetune"],
   );
-  assert.equal(merged[2], current[2], "用户条目原样保留（同一对象）");
-  assert.deepEqual(mergeModels(undefined).map((m) => m.id), ["MiniMax-M3.1-Flash", "MiniMax-M3"]);
+  assert.equal(merged[merged.length - 1], current[2], "用户条目原样保留（同一对象）");
+  assert.deepEqual(mergeModels(undefined).map((m) => m.id), MODELS.map((m) => m.id));
   assert.ok(KNOWN_MODEL_IDS.has("MiniMax-M2.7-highspeed"));
 });
 
@@ -233,7 +236,7 @@ test("normalizeContextWindow 规整各种输入", () => {
 
 test("piAiModelEntries 按给定上下文写出所有模型", () => {
   const entries = piAiModelEntries(200000);
-  assert.equal(entries.length, 2);
+  assert.equal(entries.length, MODELS.length);
   for (const entry of entries) assert.equal(entry.contextWindow, 200000);
 });
 
